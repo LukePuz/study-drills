@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Adaptive accent mastery: pretérito / imperfecto</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Segoe UI,Arial,sans-serif;background:#121418;color:#eee;margin:0;height:100vh;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 22px;color:#9aa;font-size:17px}
+header button{background:#262a31;color:#ccc;border:1px solid #444;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:14px}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 20px}
+#mode{font-size:16px;letter-spacing:1px;text-transform:uppercase;color:#7c8;margin-bottom:6px;height:20px}
+#tense{font-size:24px;color:#f4b860;margin-bottom:6px;min-height:30px}
+#prompt{font-size:46px;margin-bottom:22px;text-align:center;max-width:1100px}
+#prompt .blank{color:#6cf}
+input{font-size:42px;padding:10px 18px;width:560px;max-width:92vw;text-align:center;border-radius:10px;border:3px solid #444;background:#1d2026;color:#fff;outline:none}
+.ok{border-color:#3ecf6e!important}.bad{border-color:#e5484d!important}
+#fb{font-size:30px;min-height:44px;margin-top:18px;text-align:center}
+#rule{font-size:20px;color:#cbd;max-width:900px;text-align:center;min-height:56px;margin-top:6px;line-height:1.4}
+#keys button{font-size:24px;margin:12px 3px 0;padding:4px 13px;background:#262a31;color:#fff;border:1px solid #555;border-radius:8px;cursor:pointer}
+#skills{display:grid;grid-template-columns:repeat(5,1fr);gap:6px 18px;padding:12px 22px 16px;font-size:13px;color:#aab}
+.sk .bar{height:7px;background:#2a2e35;border-radius:4px;overflow:hidden;margin-top:3px}
+.sk .fill{height:100%;background:#e5484d;transition:width .3s}
+.sk.m .fill{background:#3ecf6e}.sk.cur{color:#fff;font-weight:600}
+#tip{color:#777;font-size:14px;text-align:center;padding-bottom:4px}
+</style><noscript><div style="position:fixed;top:0;left:0;right:0;padding:24px;background:#b00020;color:#fff;font:20px sans-serif;z-index:99">JavaScript is OFF for this file on this Chromebook (school policy). Tell Jarvis: "noscript".</div></noscript>
+<script>window.addEventListener("error",function(e){var d=document.createElement("div");d.style.cssText="position:fixed;top:0;left:0;right:0;padding:16px;background:#b00020;color:#fff;font:16px monospace;z-index:99";d.textContent="Drill error (screenshot this for Jarvis): "+(e.message||e)+" line "+(e.lineno||"?");(document.body||document.documentElement).appendChild(d)});</script>
+</head><body>
+<header><span id="stats"></span><span><button id="reset">Reset progress</button></span></header>
+<main>
+<div id="mode"></div>
+<div id="tense"></div>
+<div id="prompt"></div>
+<input id="ans" autocomplete="off" spellcheck="false" autofocus>
+<div id="keys"></div>
+<div id="fb"></div>
+<div id="rule"></div>
+</main>
+<div id="tip">Enter = check · right → next automatically · wrong → read the rule, Enter to continue · accents: vowel then ' (a' → á), n~ → ñ · accents graded strictly</div>
+<div id="skills"></div>
+<script>
+// ---------- verb data (forms written out where irregular; regular forms built by rule) ----------
+const AR=["acabar","llevar","hablar","cantar","bailar","estudiar","trabajar","caminar","mirar","comprar","nadar","viajar","cocinar","limpiar","escuchar","tomar","ganar","preparar","visitar","ayudar","terminar","llamar"];
+const ERIR=["comer","beber","correr","aprender","vender","vivir","escribir","abrir","decidir","recibir","subir","salir","volver","perder","conocer","compartir","asistir","comprender"];
+const CGZ={buscar:"busqué",criticar:"critiqué",empacar:"empaqué","equivocarse":"me equivoqué",explicar:"expliqué",practicar:"practiqué",sacar:"saqué",secar:"sequé",tocar:"toqué",verificar:"verifiqué",apagar:"apagué",cargar:"cargué",conjugar:"conjugué",entregar:"entregué",jugar:"jugué",llegar:"llegué",navegar:"navegué",negar:"negué",pagar:"pagué",almorzar:"almorcé",abrazar:"abracé",comenzar:"comencé",cruzar:"crucé",organizar:"organicé",realizar:"realicé",rechazar:"rechacé",empezar:"empecé"};
+const YST={leer:["leyó","leyeron","leíste","leímos"],caer:["cayó","cayeron","caíste","caímos"],oír:["oyó","oyeron","oíste","oímos"],construir:["construyó","construyeron","construiste","construimos"],destruir:["destruyó","destruyeron","destruiste","destruimos"]};
+const STEM={pedir:["pidió","pidieron","pedí"],competir:["compitió","compitieron","competí"],conseguir:["consiguió","consiguieron","conseguí"],despedirse:["se despidió","se despidieron","me despedí"],divertirse:["se divirtió","se divirtieron","me divertí"],mentir:["mintió","mintieron","mentí"],preferir:["prefirió","prefirieron","preferí"],reír:[null,"rieron","reí"],repetir:["repitió","repitieron","repetí"],seguir:["siguió","siguieron","seguí"],sentir:["sintió","sintieron","sentí"],servir:["sirvió","sirvieron","serví"],sonreír:["sonrió","sonrieron","sonreí"],sugerir:["sugirió","sugirieron","sugerí"],vestirse:["se vistió","se vistieron","me vestí"],morir:["murió","murieron","morí"],dormir:["durmió","durmieron","dormí"]};
+const IRR={"ser/ir":["fui","fue","fuimos","fueron"],dar:["di","dio","dimos","dieron"],ver:["vi","vio","vimos","vieron"],hacer:["hice","hizo","hicimos","hicieron"],tener:["tuve","tuvo","tuvimos","tuvieron"],estar:["estuve","estuvo","estuvimos","estuvieron"],poder:["pude","pudo","pudimos","pudieron"],poner:["puse","puso","pusimos","pusieron"],querer:["quise","quiso","quisimos","quisieron"],venir:["vine","vino","vinimos","vinieron"],decir:["dije","dijo","dijimos","dijeron"],traer:["traje","trajo","trajimos","trajeron"],saber:["supe","supo","supimos","supieron"],andar:["anduve","anduvo","anduvimos","anduvieron"],conducir:["conduje","condujo","condujimos","condujeron"],traducir:["traduje","tradujo","tradujimos","tradujeron"]};
+const IMPER=["comer","tener","hacer","querer","poder","saber","salir","vivir","escribir","decir","leer","traer","beber","conocer","entender","volver"];
+const IMPIRR={ir:["iba","ibas","iba","íbamos","iban"],ser:["era","eras","era","éramos","eran"],ver:["veía","veías","veía","veíamos","veían"]};
+const SIG=[
+["I met him (for the first time)","conocer","yo","conocí","Conocer pret. = met"],
+["I already knew Miguel","conocer","yo","conocía","Conocer imp. = knew / was familiar with"],
+["Eva found out (about the earthquake)","saber","ella","supo","Saber pret. = found out"],
+["You knew Tomás was sick","saber","tú","sabías","Saber imp. = knew (ongoing)"],
+["I tried to do my homework","querer","yo","quise","Querer pret. = tried (action)"],
+["I wanted chocolate ice cream","querer","yo","quería","Querer imp. = wanted (mental state)"],
+["I refused to wash the dishes","no querer","yo","no quise","No querer pret. = refused"],
+["Felipe didn't want to eat paella","no querer","él","no quería","No querer imp. = didn't want"],
+["I managed to finish on time","poder","yo","pude","Poder pret. = managed / succeeded"],
+["I could (was able to) run 5 miles","poder","yo","podía","Poder imp. = was able / capable"],
+["Ana failed to finish the exam","no poder","ella","no pudo","No poder pret. = failed to"],
+["Ana wasn't able to (didn't understand)","no poder","ella","no podía","No poder imp. = wasn't capable"],
+["Suddenly I thought he was innocent","pensar","yo","pensé","Pensar pret. = suddenly dawned on"],
+["I thought there was an exam","pensar","yo","pensaba","Pensar imp. = ongoing opinion"],
+["Jorge had an accident","tener","él","tuvo","Tener pret. = event took place"],
+["I had to go to the doctor (and went)","tener que","yo","tuve que","Tener que pret. = had to and did"],
+["Paco was supposed to do chores","tener que","él","tenía que","Tener que imp. = supposed to"],
+["There was a storm last night","haber","—","hubo","Haber pret. = one event → hubo. Always singular as 'there was/were': never hubieron"],
+["There were a lot of people in the theater","haber","—","había","Haber imp. = background → había. Always singular as 'there was/were', even for lots of people: never habían"],
+["There were many problems (background)","haber","—","había","There were = había, singular even with a plural noun: never habían"],
+["There were two accidents yesterday","haber","—","hubo","Two completed events → hubo, singular even with a plural noun: never hubieron"],
+["We met (each other) in 2010","conocer","nosotros","conocimos","Conocer pret. = met"],
+["They found out the truth","saber","ellos","supieron","Saber pret. = found out"],
+["We wanted to go (but didn't say)","querer","nosotros","queríamos","Querer imp. = wanted; -er imp. nosotros = -íamos"],
+];
+const P5=["yo","tú","él/ella","nosotros","ellos"];
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const stem=v=>v.slice(0,-2);
+// context sentences: [sentence with ___, infinitive, answer, rule-skill-ish hint]
+const CTX=[
+["Anteanoche nosotros ___ en un restaurante chino.","cenar","cenamos","Anteanoche = completed → pretérito; nosotros -ar → -amos"],
+["El otro día yo ___ a mi profesora en el súper.","ver","vi","El otro día → pretérito; ver yo → vi (no accent)"],
+["De vez en cuando mi tía nos ___ galletas.","traer","traía","De vez en cuando = habitual → imperfecto; -er → -ía"],
+["En aquella época la gente ___ más despacio.","vivir","vivía","En aquella época → imperfecto"],
+["Una vez yo ___ todo el camino a la escuela.","andar","anduve","Una vez → pretérito; andar → anduve (strong, no accent)"],
+["Hace dos años ellos ___ el libro al inglés.","traducir","tradujeron","Hace años → pretérito; -ducir ellos → -dujeron (no i)"],
+["A menudo nosotros ___ al fútbol después de clase.","jugar","jugábamos","A menudo = habitual → imperfecto; nosotros -ar → -ábamos"],
+["Ayer por la mañana yo ___ el examen.","entregar","entregué","Ayer → pretérito; yo -gar → -gué"],
+["La semana pasada ella ___ en la fiesta.","divertirse","se divirtió","Pretérito; ski verb e→i in él: se divirtió"],
+["Esta mañana yo ___ la luz antes de salir.","apagar","apagué","Completed → pretérito; yo -gar → -gué"],
+["Anoche mi papá ___ el coche hasta Richmond.","conducir","condujo","Anoche → pretérito; conducir → condujo (no accent)"],
+["Todos los años mis abuelos nos ___ en diciembre.","visitar","visitaban","Todos los años = habitual → imperfecto; ellos -ar → -aban"],
+["En ese momento el vaso se ___ al suelo.","caer","cayó","En ese momento → pretérito; caer él → cayó"],
+["Mientras yo ___ la tarea, mi hermano veía la tele.","hacer","hacía","Mientras = ongoing background → imperfecto"],
+["Ayer yo ___ con mi abuela por teléfono.","hablar","hablé","Ayer = completed → pretérito; yo -ar → -é"],
+["Anoche mi hermano ___ hasta las doce.","estudiar","estudió","Anoche = completed → pretérito; él -ar → -ó"],
+["De niños, nosotros ___ en el parque todos los días.","jugar","jugábamos","De niños + todos los días = habitual → imperfecto; nosotros -ar → -ábamos"],
+["Cuando era pequeño, yo siempre ___ cereal.","comer","comía","Siempre (past habit) → imperfecto; -er → -ía"],
+["El sábado pasado yo ___ al cine a las ocho.","llegar","llegué","Completed → pretérito; yo -gar → -gué"],
+["Mientras mi madre ___, sonó el teléfono.","cocinar","cocinaba","Mientras = background → imperfecto (-ar, no accent except nosotros)"],
+["Ella ___ el libro entero en una noche.","leer","leyó","Completed → pretérito; leer él → leyó"],
+["Mi abuelo ___ en 1998.","morir","murió","Single event → pretérito; morir él → murió"],
+["Yo ___ el piano por dos horas ayer.","tocar","toqué","Ayer → pretérito; yo -car → -qué"],
+["Antes, mis primos ___ en Madrid.","vivir","vivían","Antes = ongoing past → imperfecto; -ir → -ían"],
+["El camarero nos ___ la comida rápido.","servir","sirvió","Completed → pretérito; servir él → sirvió"],
+["Nosotros ___ a la playa cada verano.","ir","íbamos","Cada verano = habitual → imperfecto; ir nosotros → íbamos"],
+["Yo ___ la tarea anoche.","hacer","hice","Irregular pretérito: hice — NO accent"],
+["De niño, mi papá siempre ___ la siesta.","dormir","dormía","De niño + siempre = habitual → imperfecto; -ir → -ía"],
+["Ayer ella ___ un café.","pedir","pidió","Ayer → pretérito; pedir él → pidió"],
+["Eran las tres y ___ mucho frío.","hacer","hacía","Time/weather description → imperfecto; -er → -ía"],
+["Yo ___ a clase a las 8:00 esta mañana.","empezar","empecé","Completed → pretérito; yo -zar → -cé (empecé)"],
+["¿Tú ___ el mensaje que te mandé?","leer","leíste","Pretérito tú of leer → leíste (accent on í)"],
+["De pequeña, ella ___ muy tímida.","ser","era","Description in the past → imperfecto; ser → era"],
+["El año pasado nosotros ___ a México.","viajar","viajamos","Pretérito nosotros -ar → -amos (no accent; same as present)"],
+["Ellos ___ la casa en 2010.","construir","construyeron","construir ellos → construyeron"],
+["Yo no ___ que tenías examen.","saber","sabía","Mental state in the past → imperfecto; saber → sabía"],
+["Cuando yo ___ a casa, mi perro estaba dormido.","llegar","llegué","Action interrupting background → pretérito; yo → llegué"],
+["Él ___ la puerta y salió.","abrir","abrió","Sequence of completed actions → pretérito; -ir él → -ió"],
+];
+// ---------- skills ----------
+const SK=[
+{id:"pyoar",name:"Pret yo -ar (-é)",rule:"Pretérito, yo, regular -ar → stem + é (hablé). The accent is what makes it past!",
+ gen(){const v=rnd(AR);return{v,t:"pretérito, yo",a:stem(v)+"é"}}},
+{id:"pelar",name:"Pret él -ar (-ó)",rule:"Pretérito, él/ella/usted, -ar → stem + ó (habló). Without the accent, hablo = present 'I speak'.",
+ gen(){const v=rnd(AR);return{v,t:"pretérito, "+rnd(["él","ella","usted"]),a:stem(v)+"ó"}}},
+{id:"perir",name:"Pret -er/-ir (-í / -ió)",rule:"Pretérito -er/-ir: yo → -í (comí), él → -ió (comió). Never -é/-ó on -er/-ir verbs.",
+ gen(){const v=rnd(ERIR);const yo=Math.random()<.5;return{v,t:"pretérito, "+(yo?"yo":rnd(["él","ella","usted"])),a:stem(v)+(yo?"í":"ió")}}},
+{id:"cgz",name:"-car/-gar/-zar yo",rule:"Yo pretérito: -car → -qué, -gar → -gué, -zar → -cé. Spelling change AND accent (busqué, llegué, empecé).",
+ gen(){const v=rnd(Object.keys(CGZ));return{v,t:"pretérito, yo"+(v.endsWith("se")?" (con pronombre)":""),a:CGZ[v]}}},
+{id:"yst",name:"leyó / leíste (y-stem)",rule:"leer/oír/caer: él → -yó, ellos → -yeron, tú → -íste, nosotros → -ímos (accent on í). BUT -uir verbs: construiste, construimos (no accent).",
+ gen(){const v=rnd(Object.keys(YST));const k=Math.floor(Math.random()*4);return{v,t:"pretérito, "+["él","ellos","tú","nosotros"][k],a:YST[v][k]}}},
+{id:"stem",name:"Ski verbs (pidió / durmió)",rule:"Ski verbs change ONLY in él & ellos: e→i, o→u (pidió, durmió, prefirieron). Yo/tú/nosotros keep the stem (preferí). Reflexives keep the pronoun (se divirtió).",
+ gen(){const v=rnd(Object.keys(STEM));let k=Math.random()<.5?0:Math.random()<.6?1:2;if(STEM[v][k]===null)k=1;const r=v.endsWith("se");return{v,t:"pretérito, "+["él/ella","ellos","yo"][k]+(r?" (con pronombre)":""),a:STEM[v][k]}}},
+{id:"irr",name:"Irregular pret (NO accent)",rule:"Strong preterites: -e, -iste, -o, -imos, -ieron, NO accent (hice, hizo, anduve, puso). j-stems drop the i in ellos: dijeron, trajeron, condujeron, tradujeron.",
+ gen(){const v=rnd(Object.keys(IRR));const k=Math.floor(Math.random()*4);return{v,t:"pretérito, "+["yo","él/ella","nosotros","ellos"][k],a:IRR[v][k]}}},
+{id:"impia",name:"Imperf -er/-ir (-ía)",rule:"Imperfecto -er/-ir: accent on the í in EVERY person: comía, comías, comía, comíamos, comían.",
+ gen(){const v=rnd(IMPER);const k=Math.floor(Math.random()*5);const e=["ía","ías","ía","íamos","ían"][k];return{v,t:"imperfecto, "+P5[k],a:stem(v)+e}}},
+{id:"impar",name:"Imperf -ar (-ábamos)",rule:"Imperfecto -ar: accent ONLY on nosotros (hablábamos). hablaba, hablabas, hablaba, hablaban: no accent.",
+ gen(){const v=rnd(AR.concat(["jugar","estar","pensar"]));const k=Math.random()<.45?3:rnd([0,1,2,4]);const e=["aba","abas","aba","ábamos","aban"][k];return{v,t:"imperfecto, "+P5[k],a:stem(v)+e}}},
+{id:"impirr",name:"iba / era / veía",rule:"Only 3 irregular imperfects. ir: iba, íbamos · ser: era, éramos · ver: veía (accent every person). Accent on nosotros for iba/era.",
+ gen(){const v=rnd(Object.keys(IMPIRR));const k=Math.random()<.4?3:Math.floor(Math.random()*5);return{v,t:"imperfecto, "+P5[k],a:IMPIRR[v][k]}}},
+{id:"sig",name:"quise / quería (meaning)",rule:"Meaning changes: conocí = met / conocía = knew · supe = found out / sabía = knew · quise = tried, no quise = refused / quería = wanted · pude = managed, no pudo = failed / podía = was able · hubo = event / había = background.",
+ gen(){const c=rnd(SIG);return{v:c[1],t:c[2]==="—"?"":c[2],a:c[3],eng:c[0],hint:c[4]}}},
+{id:"pair",name:"limpié vs limpió",rule:"Both are pretérito, and the accent sits on the last letter either way: yo → -é (limpié), él/ella → -ó (limpió). Swap the vowel and you've changed the person.",
+ gen(){const v=rnd(AR);const yo=Math.random()<.5;return{v,t:"pretérito, "+(yo?"yo":rnd(["él","ella","usted"])),a:stem(v)+(yo?"é":"ó")}}},
+{id:"ctx",name:"In a sentence",rule:"Pick the tense from the clue: ayer/anoche/el año pasado/one event → pretérito; siempre/de niño/mientras/descriptions → imperfecto.",
+ gen(){const c=rnd(CTX);return{v:c[1],t:"",a:c[2],sent:c[0],hint:c[3]}}},
+];
+// ---------- adaptive state ----------
+const KEY="sp_accent_adaptive_v1";
+const LS=(()=>{try{const t="__t";localStorage.setItem(t,"1");localStorage.removeItem(t);return localStorage}catch(e){const m={};return{getItem:k=>k in m?m[k]:null,setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]}}}})();
+let S=JSON.parse(LS.getItem(KEY)||"null")||{m:{},hist:{},day:null,total:0,right:0};
+const today=new Date().toISOString().slice(0,10);
+if(S.day&&S.day!==today){ // successive relearning: knowledge decays between sessions so you re-earn mastery
+ const days=Math.max(1,(new Date(today)-new Date(S.day))/864e5);for(const k in S.m)S.m[k]*=Math.pow(.75,days);for(const k in S.hist)S.hist[k]=[];}
+S.day=today;SK.forEach(s=>{if(S.m[s.id]==null)S.m[s.id]=0;if(!S.hist[s.id])S.hist[s.id]=[]});
+const save=()=>LS.setItem(KEY,JSON.stringify(S));
+let queue=[],last=null,cur=null,waiting=false,t0=0,n=0,diag=SK.map(s=>s.id).sort(()=>Math.random()-.5);
+function mastered(id){const h=S.hist[id];if(S.m[id]<.85||h.length<3)return false;const l=h.slice(-3);return l.every(x=>x.ok)&&new Set(l.map(x=>x.v)).size===3}
+function pickSkill(){
+ if(diag.length)return diag.shift(); // diagnostic: one of each first
+ const due=queue.findIndex(q=>q.at<=n);if(due>=0)return queue.splice(due,1)[0];
+ const open=SK.filter(s=>!mastered(s.id));
+ if(!open.length)return null;
+ let pool=(Math.random()<.12?SK:open).filter(s=>s.id!==last||open.length===1); // interleave + occasional review of mastered
+ let w=pool.map(s=>(1-S.m[s.id])+.08),tot=w.reduce((a,b)=>a+b,0),r=Math.random()*tot;
+ for(let k=0;k<pool.length;k++){r-=w[k];if(r<=0)return pool[k].id}return pool[0].id;}
+function next(){
+ n++;let p=pickSkill();
+ if(p===null){done();return}
+ let item;
+ if(typeof p==="object"){item=p.item;cur={sk:p.sk,...item,retry:!p.fresh}}
+ else{const s=SK.find(x=>x.id===p);let it,guard=0;do{it=s.gen();guard++}while(guard<20&&S.hist[p].slice(-2).some(h=>h.v===it.v));cur={sk:p,...it}}
+ last=cur.sk;render();}
+function render(){
+ const s=SK.find(x=>x.id===cur.sk);
+ document.getElementById('mode').textContent=diag.length||n<=SK.length?"diagnóstico":(cur.retry?"otra vez":"");
+ if(cur.sent){document.getElementById('tense').textContent="Escribe el verbo (pretérito o imperfecto):";
+  document.getElementById('prompt').innerHTML=cur.sent.replace("___",'<span class="blank">___ ('+cur.v+')</span>');}
+ else if(cur.eng){document.getElementById('tense').textContent='"'+cur.eng+'"'+(cur.t?'  ('+cur.t+')':'');document.getElementById('prompt').textContent=cur.v;}
+ else{document.getElementById('tense').textContent=cur.t;document.getElementById('prompt').textContent=cur.v;}
+ ans.value="";ans.className="";fb.textContent="";rule.textContent="";waiting=false;t0=performance.now();ans.focus();drawSkills();}
+function grade(){
+ const g=ans.value.trim().toLowerCase().replace(/[.!?¡¿,]/g,""),ok=g===cur.a,secs=(performance.now()-t0)/1000,s=SK.find(x=>x.id===cur.sk);
+ S.total++;
+ var strip=x=>x.normalize("NFD").replace(/[̀-ͯ]/g,"");
+ if(ok){S.right++;
+  if(!cur.retry){const gain=secs<5?.38:secs<9?.25:.15;S.m[cur.sk]+= (1-S.m[cur.sk])*gain;S.hist[cur.sk].push({ok:true,v:cur.v})}
+  ans.className="ok";fb.style.color="#3ecf6e";fb.textContent="✓"+(secs<5?"":"  (slow; speed counts toward mastery)");
+  save();logResult(g,ok,secs,false);stats();next();return;}
+ else{
+  S.m[cur.sk]*=.5;S.hist[cur.sk].push({ok:false,v:cur.v});
+  ans.className="bad";fb.style.color="#e5484d";
+  const accentOnly=strip(g)===strip(cur.a);
+  fb.textContent=(accentOnly?"Accent! → ":"✗ → ")+cur.a;
+  rule.textContent=cur.hint?cur.hint:s.rule;
+  // same exact item comes back soon (type it right once) + a FRESH item of the same skill later (proves the fix)
+  queue.push({at:n+3,sk:cur.sk,item:{v:cur.v,t:cur.t,a:cur.a,sent:cur.sent,hint:cur.hint,eng:cur.eng}});
+  queue.push(cur.sk==="ctx"?{at:n+6,fresh:true,sk:"ctx",item:(()=>{const c=rnd(CTX);return{v:c[1],t:"",a:c[2],sent:c[0],hint:c[3]}})()}:{at:n+6,fresh:true,sk:cur.sk,item:(()=>{let it,gd=0;do{it=s.gen();gd++}while(gd<20&&it.v===cur.v);return it})()});
+  save();waiting=true;}
+ logResult(g,ok,secs,strip(g)===strip(cur.a));
+ stats();}
+// every answer goes to school-data/study-plan/spanish-retake/results.jsonl so Jarvis can see it (silently skipped if no server)
+const SESSION=Date.now().toString(36);
+function logResult(given,ok,secs,accentOnly){
+ const m={};SK.forEach(s=>m[s.id]=Math.round(S.m[s.id]*100)/100);
+ try{fetch("/study-log/spanish-retake",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({session:SESSION,ts:new Date().toISOString(),skill:cur.sk,verb:cur.v,tense:cur.t||"sentence",sentence:cur.sent||null,
+   answer:cur.a,given,ok,accent_only_miss:!ok&&accentOnly,secs:Math.round(secs*10)/10,retry:!!cur.retry,
+   mastered:SK.filter(s=>mastered(s.id)).map(s=>s.id),mastery:m})}).catch(()=>{})}catch(e){}}
+function drawSkills(){
+ document.getElementById('skills').innerHTML=SK.map(s=>{const m=mastered(s.id);return `<div class="sk${m?" m":""}${cur&&cur.sk===s.id?" cur":""}">${m?"✓ ":""}${s.name}<div class="bar"><div class="fill" style="width:${Math.round(S.m[s.id]*100)}%"></div></div></div>`}).join("");}
+function stats(){const mm=SK.filter(s=>mastered(s.id)).length;document.getElementById('stats').textContent=`Mastered ${mm}/${SK.length} skills · today ${S.right}/${S.total} correct`;}
+function done(){document.getElementById('mode').textContent="";document.getElementById('tense').textContent="";
+ document.getElementById('prompt').textContent="¡Todo dominado! 🎉";fb.style.color="#3ecf6e";fb.textContent="Every skill mastered today.";
+ rule.textContent="Come back tomorrow (or tonight after a break): skills fade a bit overnight and you re-master them. That relearning step is what makes it stick for the retake.";ans.style.display="none";drawSkills();}
+const ans=document.getElementById('ans'),fb=document.getElementById('fb'),rule=document.getElementById('rule');
+const map={"a'":"á","e'":"é","i'":"í","o'":"ó","u'":"ú","n~":"ñ","u:":"ü"};
+ans.addEventListener('input',()=>{const v=ans.value,t=v.slice(-2);if(map[t])ans.value=v.slice(0,-2)+map[t]});
+ans.addEventListener('keydown',e=>{if(e.key!=="Enter")return;e.preventDefault();if(waiting){next();return}if(!ans.value.trim())return;grade()});
+document.getElementById('keys').innerHTML="";["á","é","í","ó","ú","ñ"].forEach(c=>{const b=document.createElement('button');b.textContent=c;b.onclick=()=>{ans.value+=c;ans.focus()};document.getElementById('keys').appendChild(b)});
+document.getElementById('reset').onclick=()=>{if(confirm("Reset all progress?")){LS.removeItem(KEY);location.reload()}};
+stats();next();
+</script></body></html>

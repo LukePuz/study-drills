@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Adaptive ion naming: Chem quiz Tue 12/15</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Segoe UI,Arial,sans-serif;background:#121418;color:#eee;margin:0;min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;padding:8px 22px;color:#9aa;font-size:16px}
+header button{background:#262a31;color:#ccc;border:1px solid #444;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:14px;margin-left:6px}
+main{flex:1;display:flex;flex-direction:column;align-items:center;padding:4px 20px 0}
+#mode{font-size:15px;letter-spacing:1px;text-transform:uppercase;color:#7c8;height:20px}
+#task{font-size:22px;color:#f4b860;margin:4px 0 4px;min-height:28px;text-align:center}
+#prompt{font-size:44px;margin-bottom:14px;text-align:center;max-width:1200px;min-height:56px}
+input{font-size:38px;padding:8px 18px;width:640px;max-width:92vw;text-align:center;border-radius:10px;border:3px solid #444;background:#1d2026;color:#fff;outline:none}
+.ok{border-color:#3ecf6e!important}.bad{border-color:#e5484d!important}
+#preview{font-size:26px;color:#8fb3ff;min-height:34px;margin-top:6px}
+#fb{font-size:28px;min-height:38px;margin-top:4px;text-align:center}
+#explain{display:flex;gap:22px;margin-top:8px;align-items:flex-start;justify-content:center;width:100%;max-width:1880px}
+#explain.on{display:flex}
+#steps:empty{display:none}
+#steps{flex:1;max-width:760px;min-width:520px;font-size:19px;line-height:1.45}
+.step{opacity:0;transform:translateY(8px);transition:opacity .45s,transform .45s;padding:6px 10px;border-left:3px solid #3a3f48;margin-bottom:6px}
+.step.show{opacity:1;transform:none}
+.step.last{border-left-color:#3ecf6e;background:#18241c}
+.big{font-size:30px;margin-top:4px}
+.con{color:#6cb6ff;font-weight:600}.vow{color:#ff7b72;font-weight:600}
+.n{color:#f4b860;font-weight:700}
+sub{font-size:.68em}sup{font-size:.68em}
+/* periodic table */
+#pt{display:grid;grid-template-columns:repeat(18,52px);grid-auto-rows:52px;gap:3px;position:relative}
+.cell{background:#1e2229;border:1px solid #2c313a;border-radius:6px;font-size:19px;font-weight:600;color:#aab3c2;display:flex;align-items:center;justify-content:center;position:relative;transition:background .35s,border-color .35s,color .35s,transform .35s}
+.gh{font-size:12px;color:#5f6775;display:flex;align-items:flex-end;justify-content:center;transition:color .3s}
+.gh.on{color:#f4b860;font-weight:700}
+.cell.col{background:#2a2a1c;border-color:#6b6330}
+.cell.key{background:#f4b860;color:#111;border-color:#fff;transform:scale(1.18);z-index:2;font-weight:700}
+.cell.ref{background:#3b6fd1;color:#fff;border-color:#9cc0ff;z-index:1;font-weight:700}
+.cell.var{background:#7a3d12;color:#ffd7b0;border-color:#c46a2a}
+.cell.fix{background:#1f5530;color:#c6f6d5;border-color:#3ecf6e}
+.cell.walk-s{background:#24476e;color:#dbe9ff}.cell.walk-p{background:#2a5a3c;color:#d6ffe4}.cell.walk-d{background:#4f2f6e;color:#ecdcff}
+.cell.core{background:#555;color:#fff;border-color:#bbb}
+.badge{position:absolute;top:-9px;right:-9px;background:#e5484d;color:#fff;font-size:10px;font-weight:700;border-radius:8px;padding:0 4px;line-height:15px;z-index:3;white-space:nowrap}
+#legend{font-size:12px;color:#9aa;margin-top:6px;min-height:16px;max-width:600px}
+#legend span{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:middle}
+.cell.off{opacity:.18}
+.cell .z{position:absolute;top:1px;left:4px;font-size:11px;font-weight:400;color:#6c7586}.cell.key .z,.cell.ref .z{color:inherit}
+.strike{text-decoration:line-through;color:#e5484d}
+#skills{display:grid;grid-template-columns:repeat(6,1fr);gap:6px 16px;padding:10px 22px 14px;font-size:13px;color:#aab}
+.sk .bar{height:7px;background:#2a2e35;border-radius:4px;overflow:hidden;margin-top:3px}
+.sk .fill{height:100%;background:#e5484d;transition:width .3s}
+.sk.m .fill{background:#3ecf6e}
+#tip{color:#777;font-size:13px;text-align:center;padding:4px 0}
+#sheet{display:none;position:fixed;inset:40px 60px;background:#171a20;border:1px solid #444;border-radius:12px;padding:18px 26px;overflow:auto;z-index:10;font-size:17px;line-height:1.5}
+#sheet.on{display:block}
+#sheet table{border-collapse:collapse;margin:6px 0 12px}#sheet td,#sheet th{border:1px solid #333;padding:3px 10px}
+#sheet h3{color:#f4b860;margin:12px 0 4px}
+</style></head><body>
+<header><span id="stats"></span><span><button id="sheetbtn">Patterns sheet</button><button id="reset">Reset progress</button></span></header>
+<main>
+<div id="mode"></div>
+<div id="task"></div>
+<div id="prompt"></div>
+<input id="ans" autocomplete="off" spellcheck="false" autofocus>
+<div id="fb"></div>
+<div id="explain"><div><div id="pt"></div><div id="legend"></div></div><div id="steps"></div></div>
+</main>
+<div id="tip">Enter = check · right → next instantly · wrong → watch the walkthrough, Enter to continue (Enter once skips the animation) · type formulas plainly: Fe2(SO4)3, ions with charge: SO4 2- · no need for Shift or spaces (NH4+ and Sn4+ both work); parentheses count</div>
+<div id="skills"></div>
+<div id="sheet"></div>
+<script>
+"use strict";
+// ======================= DATA: the class reference handout (same table as _build/bank.py) =======================
+const SYM=("H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr "+
+ "Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb "+
+ "Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra").split(" ");
+const Z={};SYM.forEach((s,i)=>Z[s]=i+1);
+function pos(z){ // [period, group] ; lanthanides 58-71 are not drawn
+ if(z===1)return[1,1];if(z===2)return[1,18];
+ if(z<=10)return[2,z<=4?z-2:z+8];if(z<=18)return[3,z<=12?z-10:z];
+ if(z<=36)return[4,z-18];if(z<=54)return[5,z-36];
+ if(z<=56)return[6,z-54];if(z>=58&&z<=71)return null;if(z===57)return[6,3];if(z>=72&&z<=86)return[6,z-68];
+ if(z<=88)return[7,z-86];return null;}
+const grp=s=>pos(Z[s])[1];
+const ELNAME={H:"hydrogen",Li:"lithium",Na:"sodium",K:"potassium",Rb:"rubidium",Cs:"cesium",Mg:"magnesium",Ca:"calcium",Sr:"strontium",Ba:"barium",
+ B:"boron",Al:"aluminum",Ga:"gallium",In:"indium",Ag:"silver",Zn:"zinc",Cd:"cadmium",Cu:"copper",Hg:"mercury",Cr:"chromium",Mn:"manganese",
+ Fe:"iron",Co:"cobalt",Ni:"nickel",Sn:"tin",Pb:"lead",Pt:"platinum",F:"fluorine",Cl:"chlorine",Br:"bromine",I:"iodine",O:"oxygen",S:"sulfur",
+ Se:"selenium",Te:"tellurium",N:"nitrogen",P:"phosphorus",As:"arsenic",C:"carbon",Si:"silicon",Ge:"germanium",Sb:"antimony"};
+// cation: k id, f formula, q charge, n name, rn needs Roman numeral, poly polyatomic, cmpd used in compounds, el element to light up
+const C=(k,f,q,n,o={})=>({k,f,q,n,cat:true,rn:!!o.rn,poly:!!o.poly,cmpd:o.cmpd!==false,el:o.el||f});
+const A=(k,f,q,n,o={})=>({k,f,q,n,cat:false,rn:false,poly:!!o.poly,cmpd:o.cmpd!==false,el:o.el||f,kind:o.kind||"mono",base:o.base,how:o.how});
+const CAT=[
+ C("Li","Li",1,"lithium"),C("Na","Na",1,"sodium"),C("K","K",1,"potassium"),C("Rb","Rb",1,"rubidium"),C("Cs","Cs",1,"cesium"),
+ C("Mg","Mg",2,"magnesium"),C("Ca","Ca",2,"calcium"),C("Sr","Sr",2,"strontium"),C("Ba","Ba",2,"barium"),
+ C("B","B",3,"boron",{cmpd:false}),C("Al","Al",3,"aluminum"),C("Ga","Ga",3,"gallium"),C("In","In",3,"indium"),
+ C("Ag","Ag",1,"silver"),C("Zn","Zn",2,"zinc"),C("Cd","Cd",2,"cadmium"),
+ C("Cu1","Cu",1,"copper(I)",{rn:1}),C("Cu2","Cu",2,"copper(II)",{rn:1}),
+ C("Hg2","Hg",2,"mercury(II)",{rn:1}),C("Hg22","Hg2",2,"dimercury(I)",{rn:1,poly:1,el:"Hg"}),
+ C("Cr2","Cr",2,"chromium(II)",{rn:1}),C("Cr3","Cr",3,"chromium(III)",{rn:1}),
+ C("Mn2","Mn",2,"manganese(II)",{rn:1}),C("Mn3","Mn",3,"manganese(III)",{rn:1}),
+ C("Fe2","Fe",2,"iron(II)",{rn:1}),C("Fe3","Fe",3,"iron(III)",{rn:1}),
+ C("Co2","Co",2,"cobalt(II)",{rn:1}),C("Co3","Co",3,"cobalt(III)",{rn:1}),
+ C("Ni2","Ni",2,"nickel(II)",{rn:1}),C("Ni3","Ni",3,"nickel(III)",{rn:1}),
+ C("Sn2","Sn",2,"tin(II)",{rn:1}),C("Sn4","Sn",4,"tin(IV)",{rn:1}),
+ C("Pb2","Pb",2,"lead(II)",{rn:1}),C("Pb4","Pb",4,"lead(IV)",{rn:1}),
+ C("Pt2","Pt",2,"platinum(II)",{rn:1}),C("Pt4","Pt",4,"platinum(IV)",{rn:1}),
+ C("NH4","NH4",1,"ammonium",{poly:1,el:"N"}),C("CH3NH3","CH3NH3",1,"methylammonium",{poly:1,el:"N"}),
+ C("H3O","H3O",1,"hydronium",{poly:1,cmpd:false,el:"O"}),
+];
+const P=(k,f,q,n,kind,o={})=>A(k,f,q,n,Object.assign({poly:1,kind},o));
+const ANI=[
+ A("H","H",-1,"hydride"),A("F","F",-1,"fluoride"),A("Cl","Cl",-1,"chloride"),A("Br","Br",-1,"bromide"),A("I","I",-1,"iodide"),
+ A("O","O",-2,"oxide"),A("S","S",-2,"sulfide"),A("Se","Se",-2,"selenide"),A("Te","Te",-2,"telluride"),
+ A("N","N",-3,"nitride"),A("P","P",-3,"phosphide"),A("As","As",-3,"arsenide"),A("C","C",-4,"carbide"),
+ // the camel: Nick the Camel ate a Clam for Supper in Phoenix
+ P("NO3","NO3",-1,"nitrate","camel",{el:"N"}),P("CO3","CO3",-2,"carbonate","camel",{el:"C"}),P("ClO3","ClO3",-1,"chlorate","camel",{el:"Cl"}),
+ P("SO4","SO4",-2,"sulfate","camel",{el:"S"}),P("PO4","PO4",-3,"phosphate","camel",{el:"P"}),
+ // variants built from a camel ion
+ P("NO2","NO2",-1,"nitrite","ite",{el:"N",base:"NO3"}),P("SO3","SO3",-2,"sulfite","ite",{el:"S",base:"SO4"}),P("ClO2","ClO2",-1,"chlorite","ite",{el:"Cl",base:"ClO3"}),
+ P("ClO4","ClO4",-1,"perchlorate","per",{el:"Cl",base:"ClO3"}),P("ClO","ClO",-1,"hypochlorite","hypo",{el:"Cl",base:"ClO3"}),
+ P("HCO3","HCO3",-1,"hydrogen carbonate","hyd",{el:"C",base:"CO3"}),P("HSO4","HSO4",-1,"hydrogen sulfate","hyd",{el:"S",base:"SO4"}),
+ P("HSO3","HSO3",-1,"hydrogen sulfite","hyd",{el:"S",base:"SO3"}),P("H2PO4","H2PO4",-1,"dihydrogen phosphate","dihyd",{el:"P",base:"PO4"}),
+ P("HPO4","HPO4",-2,"hydrogen phosphate","hyd",{el:"P",base:"PO4"}),
+ // same column, same pattern
+ P("BrO3","BrO3",-1,"bromate","family",{el:"Br",base:"ClO3"}),P("IO3","IO3",-1,"iodate","family",{el:"I",base:"ClO3"}),
+ P("AsO4","AsO4",-3,"arsenate","family",{el:"As",base:"PO4"}),P("SeO4","SeO4",-2,"selenate","family",{el:"Se",base:"SO4"}),
+ P("TeO4","TeO4",-2,"tellurate","family",{el:"Te",base:"SO4"}),P("SiO3","SiO3",-2,"silicate","family",{el:"Si",base:"CO3"}),
+ // transition metal + 10 groups = the main-group twin
+ P("CrO4","CrO4",-2,"chromate","plus10",{el:"Cr",base:"SO4"}),P("MnO4","MnO4",-1,"permanganate","plus10",{el:"Mn",base:"ClO4"}),
+ P("MnO4_2","MnO4",-2,"manganate","manganate",{el:"Mn"}),P("Cr2O7","Cr2O7",-2,"dichromate","dichromate",{el:"Cr",base:"CrO4"}),
+ // just memorize (with hooks)
+ P("CH3COO","CH3COO",-1,"acetate","other",{el:"C",how:"Memorize: the vinegar ion, CH<sub>3</sub>COO<sup>−</sup> (also written C<sub>2</sub>H<sub>3</sub>O<sub>2</sub><sup>−</sup>)."}),
+ P("OH","OH",-1,"hydroxide","other",{el:"O",how:"Memorize: water H<sub>2</sub>O minus an H<sup>+</sup> = OH<sup>−</sup>."}),
+ P("CN","CN",-1,"cyanide","other",{el:"C",how:"Memorize: C + N, 1− → CN<sup>−</sup>."}),
+ P("OCN","OCN",-1,"cyanate","other",{el:"C",how:"Cyanide CN<sup>−</sup> + one O = OCN<sup>−</sup> (same 1− charge)."}),
+ P("SCN","SCN",-1,"thiocyanate","other",{el:"S",how:"<b>thio- = swap an O for an S</b> (S sits right under O). Cyanate OCN<sup>−</sup> → SCN<sup>−</sup>."}),
+ P("S2O3","S2O3",-2,"thiosulfate","thio",{el:"S",base:"SO4"}),
+ P("C2O4","C2O4",-2,"oxalate","other",{el:"C",how:"Memorize: 2 C, 4 O, 2− → C<sub>2</sub>O<sub>4</sub><sup>2−</sup>."}),
+ P("O2","O2",-2,"peroxide","other",{el:"O",how:"Two O atoms sharing a 2− total → O<sub>2</sub><sup>2−</sup>. Not oxide (O<sup>2−</sup>, one atom)."}),
+];
+const ALLION=CAT.concat(ANI);
+// every element named on the class reference handout (monatomic + polyatomic pages)
+const HANDOUT_EL=new Set(["Li","Na","K","Rb","Cs","Mg","Ca","Sr","Ba","B","Al","Ga","In","Cu","Hg","Cr","Mn","Fe","Co","Ni","Sn","Pb","Pt","Ag","Zn","Cd","H","F","Cl","Br","I","O","S","Se","Te","N","P","As","C","Si"]);
+const AN={};ANI.forEach(a=>AN[a.k]=a);
+const VARIABLE=["Cu","Hg","Cr","Mn","Fe","Co","Ni","Sn","Pb","Pt"];
+const FIXED=["Li","Na","K","Rb","Cs","Mg","Ca","Sr","Ba","Al","Ga","In","Ag","Zn","Cd"];
+const ROM={1:"I",2:"II",3:"III",4:"IV"};
+
+// ======================= helpers =======================
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const fHtml=f=>f.replace(/(\d+)/g,"<sub>$1</sub>");
+const chgTxt=q=>(Math.abs(q)===1?"":Math.abs(q))+(q<0?"−":"+");
+const ionHtml=i=>fHtml(i.f)+"<sup>"+chgTxt(i.q)+"</sup>";
+const UNI={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","⁺":"+","⁻":"-","−":"-","–":"-","—":"-"};
+const uni=s=>s.replace(/[₀-₉⁰-⁹²³¹⁺⁻−–—]/g,c=>UNI[c]||c);
+function cmpd(c,a){const qa=-a.q,L=c.q*qa/gcd(c.q,qa),nc=L/c.q,na=L/qa;
+ const part=(i,n)=>n===1?i.f:(i.poly?"("+i.f+")"+n:i.f+n);
+ return{c,a,nc,na,f:part(c,nc)+part(a,na),name:c.n+" "+a.n,id:c.k+"."+a.k,paren:(c.poly&&nc>1)||(a.poly&&na>1)};}
+function okPair(c,a){
+ if(!c.cmpd||!a.cmpd)return false;
+ if((c.k==="NH4"||c.k==="CH3NH3")&&["H","N","P","As","C","O","S","Se","Te","O2"].includes(a.k))return false;
+ if(a.k==="H"&&!["Li","Na","K","Rb","Cs","Mg","Ca","Sr","Ba","Al"].includes(c.k))return false;
+ if(a.k==="C"&&c.k!=="Al")return false;               // carbide: Al4C3 only (CaC2 is a different ion)
+  if((a.k==="O2"||a.k==="MnO4_2")&&c.rn)return false; // PbO2 = lead(IV) oxide; CuMnO4 = Cu(I) permanganate                     // PbO2 would be ambiguous (lead(IV) oxide)
+ if(["MnO4","MnO4_2","CrO4","Cr2O7"].includes(a.k)&&/^(Mn|Cr)\d/.test(c.k))return false;
+ return true;}
+const ALLC=[];CAT.forEach(c=>ANI.forEach(a=>{if(okPair(c,a))ALLC.push(cmpd(c,a))}));
+const RN_C=ALLC.filter(x=>x.c.rn), FIX_C=ALLC.filter(x=>!x.c.rn);
+const TRAP_C=FIX_C.filter(x=>["Ag","Zn","Cd"].includes(x.c.k));
+const BIN_C=ALLC.filter(x=>!x.a.poly&&!x.c.poly), POLY_C=ALLC.filter(x=>x.a.poly||x.c.poly);
+// acceptable spellings
+function nameAlts(n){const s=new Set([n]);
+ const sw=[[/hydrogen carbonate/,"bicarbonate"],[/hydrogen sulfate/,"bisulfate"],[/hydrogen sulfite/,"bisulfite"],[/(^| )hydrogen phosphate/,"$1monohydrogen phosphate"],[/^dimercury\(I\)/,"mercury(I)"]];
+ sw.forEach(([r,t])=>{if(r.test(n))s.add(n.replace(r,t))});return[...s].map(normName);}
+function normName(s){return uni(s).toLowerCase().replace(/[.,]/g,"").replace(/\s*\(\s*/g,"(").replace(/\s*\)\s*/g,") ").replace(/\s+/g," ").trim().replace(/ (ion|cation|anion)$/,"");}
+function normF(s){return uni(s).replace(/[\s^]/g,"");}
+function formulaAlts(f){const s=new Set([f]);if(f.includes("CH3COO")){s.add(f.replace(/CH3COO/g,"C2H3O2"));s.add(f.replace(/CH3COO/g,"CH3CO2"))}return[...s];}
+function ionAlts(i){const out=new Set(),m=Math.abs(i.q),sg=i.q<0?"-":"+";
+ formulaAlts(i.f).forEach(f=>{out.add(f+(m===1?"":m)+sg);out.add(f+m+sg);out.add(f+sg+m);if(m===1)out.add(f+sg+"1")});return[...out];}
+
+// ======================= electron configurations (Aufbau + Tro defiers, peel the onion) =======================
+const ORDER=[[1,0],[2,0],[2,1],[3,0],[3,1],[4,0],[3,2],[4,1],[5,0],[4,2],[5,1],[6,0],[4,3],[5,2],[6,1],[7,0]];
+const CAP={0:2,1:6,2:10,3:14},LL="spdf",NOBLE={2:"He",10:"Ne",18:"Ar",36:"Kr",54:"Xe",86:"Rn"};
+const DEFY={Cr:[[4,0,1],[3,2,5]],Cu:[[4,0,1],[3,2,10]],Mo:[[5,0,1],[4,2,5]],Ag:[[5,0,1],[4,2,10]],Au:[[6,0,1],[5,2,10]],Pt:[[6,0,1],[5,2,9]]};
+function atomCfg(sym){let left=Z[sym];const cfg=[];for(const[n,l]of ORDER){if(left<=0)break;const k=Math.min(CAP[l],left);cfg.push([n,l,k]);left-=k}
+ (DEFY[sym]||[]).forEach(([n,l,k])=>cfg.forEach(s=>{if(s[0]===n&&s[1]===l)s[2]=k}));return cfg.filter(s=>s[2]>0);}
+function ionCfg(sym,q){const cfg=atomCfg(sym).map(s=>s.slice());const steps=[];
+ if(q>0){for(let i=0;i<q;i++){const live=cfg.filter(s=>s[2]>0);const t=live.reduce((a,b)=>(b[0]>a[0]||(b[0]===a[0]&&b[1]>a[1]))?b:a);t[2]--;
+   const lab=t[0]+LL[t[1]];if(steps.length&&steps[steps.length-1][0]===lab)steps[steps.length-1][1]++;else steps.push([lab,1])}}
+ else if(q<0){const last=cfg[cfg.length-1];last[2]+=-q;steps.push([last[0]+LL[last[1]],-q])}
+ return{cfg:cfg.filter(s=>s[2]>0),steps};}
+function coreOf(sym){return Math.max(0,...Object.keys(NOBLE).map(Number).filter(e=>e<Z[sym]))}
+function secTokens(sym,cfg){const core=coreOf(sym),full=atomCfg(sym);let acc=0,i=0;while(i<full.length&&acc<core){acc+=full[i][2];i++}
+ const coreSubs=new Set(full.slice(0,i).map(s=>s[0]+","+s[1]));
+ return{core:core?NOBLE[core]:"",toks:cfg.filter(s=>!coreSubs.has(s[0]+","+s[1])).map(s=>s[0]+LL[s[1]]+s[2])};}
+const secHtml=o=>(o.core?"["+o.core+"] ":"")+o.toks.map(t=>t.replace(/^(\d[spdf])(\d+)$/,"$1<sup>$2</sup>")).join(" ");
+function parseSec(s){s=uni(s).replace(/\s+/g,"");let core="";const m=s.match(/^\[([A-Za-z]{1,2})\]/);if(m){core=m[1][0].toUpperCase()+m[1].slice(1).toLowerCase();s=s.slice(m[0].length)}
+ const go=(str)=>{if(!str)return[];const mm=str.match(/^([1-7])([spdfSPDF])/);if(!mm)return null;const l=mm[2].toLowerCase(),rest=str.slice(2);
+  for(const len of[2,1]){const d=rest.slice(0,len);if(!/^\d+$/.test(d)||d.length<len)continue;const v=+d;if(v<1||v>CAP[LL.indexOf(l)])continue;const r=go(rest.slice(len));if(r)return[mm[1]+l+v].concat(r)}return null};
+ const toks=go(s);return toks?{core,toks}:null;}
+const secKey=o=>o.core+"|"+o.toks.slice().sort().join(",");
+const EMT=[["Li",1],["Na",1],["K",1],["Mg",2],["Ca",2],["Sr",2],["Ba",2],["Al",3],["Ga",3],["In",3],["Zn",2],["Cd",2],["Ag",1],["Cu",1],["Cu",2],
+ ["Fe",2],["Fe",3],["Co",2],["Mn",2],["Cr",3],["Sn",2],["Sn",4],["Pb",2],["Pb",4],["N",-3],["O",-2],["F",-1],["P",-3],["S",-2],["Cl",-1],["As",-3],["Se",-2],["Br",-1],["Te",-2],["I",-1]];
+const PREDICT={Li:1,Na:1,K:1,Rb:1,Cs:1,Mg:2,Ca:2,Sr:2,Ba:2,Al:3,Ga:3,In:3,Zn:2,Cd:2,Ag:1,N:-3,O:-2,F:-1,P:-3,S:-2,Cl:-1,As:-3,Se:-2,Br:-1,Te:-2,I:-1};
+
+// ======================= walkthrough step builders =======================
+// a step: {t: html, hl:[[sym,cls,badge]], cols:[[group,label]], map:bool, walk:[sym...], walkFrom:sym}
+const CAMEL={NO3:"Nick",CO3:"Camel",ClO3:"Clam",SO4:"Supper",PO4:"Phoenix"};
+const isV=ch=>"aeiou".includes(ch.toLowerCase());
+function camelStep(k){const w=CAMEL[k],i=AN[k],cons=[...w].filter(c=>!isV(c)).length,vow=w.length-cons;
+ return{t:`<b>Nick the Camel ate a Clam for Supper in Phoenix</b> → <b>${[...w].map(c=>`<span class="${isV(c)?"vow":"con"}">${c}</span>`).join("")}</b>: <span class="con">${cons} consonants = ${cons} O</span>, <span class="vow">${vow} vowel${vow>1?"s":""} = ${vow}−</span> → ${ionHtml(i)} (${i.n})`,hl:[[i.el,"key",""]]};}
+function fourO(i){if(!/O4$/.test(i.f)||/^H/.test(i.f))return null;const g=grp(i.el)%10;
+ return{t:`<b>4-oxygen check:</b> ${i.el} is group ${grp(i.el)} → last digit ${g}; ${g} − 8 = <span class="n">${g-8}</span> → ${ionHtml(i)} ✓`,cols:[[grp(i.el),g-8+""]]};}
+function polySteps(i){const S=[];const b=i.base?AN[i.base]:null;
+ switch(i.kind){
+ case"camel":S.push(camelStep(i.k));{const f=fourO(i);if(f)S.push(f)}break;
+ case"ite":S.push(camelStep(b.k));S.push({t:`<b>-ite = one FEWER O</b>, same charge: ${ionHtml(b)} → <b>${ionHtml(i)}</b> (${i.n})`});break;
+ case"per":S.push(camelStep(b.k));S.push({t:`<b>per-…-ate = one MORE O</b>, same charge: ${ionHtml(b)} → <b>${ionHtml(i)}</b>`});S.push(fourO(i));break;
+ case"hypo":S.push(camelStep(b.k));S.push({t:`<b>hypo-…-ite = two FEWER O</b>, same charge: ${ionHtml(b)} → <b>${ionHtml(i)}</b>`});break;
+ case"hyd":if(b.kind==="ite"){S.push(camelStep(b.base));S.push({t:`-ite: one fewer O → ${ionHtml(b)}`})}else S.push(camelStep(b.k));
+  S.push({t:`<b>hydrogen = add one H<sup>+</sup></b>: charge goes UP by 1 → ${ionHtml(b)} → <b>${ionHtml(i)}</b>${{HCO3:" (= bicarbonate)",HSO4:" (= bisulfate)",HSO3:" (= bisulfite)"}[i.k]||""}`});break;
+ case"dihyd":S.push(camelStep(b.k));S.push({t:`<b>dihydrogen = add two H<sup>+</sup></b>: charge up by 2 → ${ionHtml(b)} → <b>${ionHtml(i)}</b>`});break;
+ case"family":S.push(camelStep(b.k));S.push({t:`<b>Same column, same pattern:</b> ${i.el} sits in ${b.el}'s column (group ${grp(i.el)}) → copy ${ionHtml(b)} → <b>${ionHtml(i)}</b> (${i.n})`,hl:[[i.el,"key",chgTxt(i.q)],[b.el,"ref",""]],cols:[[grp(i.el),""]]});
+  {const f=fourO(i);if(f)S.push(f)}break;
+ case"plus10":{const t=b.k==="ClO4"?AN.ClO4:b;const g=grp(i.el);
+  S.push({t:`<b>Transition metal + 10 groups = its twin:</b> ${i.el} is group ${g}; ${g} + 10 = ${g+10} = ${t.el}'s group → ${i.n} copies ${t.n} ${ionHtml(t)}`,hl:[[i.el,"key",""],[t.el,"ref",""]],cols:[[g,""],[g+10,"+10"]]});
+  S.push({t:`Swap the element: ${ionHtml(t)} → <b>${ionHtml(i)}</b>`});S.push(fourO(i));break;}
+ case"manganate":S.push({t:`Mn (group 7) + 10 = group 17 (Cl) → <b>per</b>manganate copies <b>per</b>chlorate: MnO<sub>4</sub><sup>−</sup>`,hl:[["Mn","key",""],["Cl","ref",""]],cols:[[7,""],[17,"+10"]]});
+  S.push({t:`Plain <b>manganate</b> = same MnO<sub>4</sub> but the <b>2−</b> one: <b>MnO<sub>4</sub><sup>2−</sup></b> (per- = 1−, plain = 2−)`});break;
+ case"dichromate":S.push(...polySteps(AN.CrO4));S.push({t:`<b>di-chromate</b> = two CrO<sub>4</sub> sharing one O: Cr<sub>2</sub>O<sub>7</sub>, still <b>2−</b> → <b>Cr<sub>2</sub>O<sub>7</sub><sup>2−</sup></b>`});break;
+ case"thio":S.push(camelStep("SO4"));S.push({t:`<b>thio- = swap one O for an S</b> (S is right under O): SO<sub>4</sub><sup>2−</sup> → <b>S<sub>2</sub>O<sub>3</sub><sup>2−</sup></b>, charge unchanged`,hl:[["S","key",""],["O","ref",""]]});break;
+ default:S.push({t:i.how,hl:[[i.el,"key",""]]});}
+ return S.filter(Boolean);}
+const GROUPCHG={1:"+1",2:"+2",13:"+3",14:"−4",15:"−3",16:"−2",17:"−1"};
+function monoStep(i){ // monatomic ion, fixed charge
+ if(i.k==="H"&&!i.cat)return{t:`Hydrogen as an anion = <b>hydride H<sup>−</sup></b> (gains 1 e⁻ to reach He's 1s<sup>2</sup>)`,hl:[["H","key","1−"]]};
+ if(["Ag","Zn","Cd"].includes(i.k))return{t:`<b>${i.f} is one of the 3 fixed-charge transition metals</b> (Ag<sup>+</sup>, Zn<sup>2+</sup>, Cd<sup>2+</sup>: d<sup>10</sup> pseudo-noble-gas) → always ${ionHtml(i)} → <b>NO Roman numeral</b>`,hl:[["Ag","fix","1+"],["Zn","fix","2+"],["Cd","fix","2+"],[i.f,"key",chgTxt(i.q)]]};
+ const g=grp(i.el);const suf=i.cat?"":" (nonmetal: name ends in <b>-ide</b>)";
+ return{t:`${ELNAME[i.el]||i.el} is in <b>group ${g}</b> → charge <span class="n">${GROUPCHG[g]}</span> → ${ionHtml(i)} = <b>${i.n}</b>${suf}`,hl:[[i.el,"key",chgTxt(i.q)]],cols:[[g,GROUPCHG[g]]]};}
+function cationSteps(c){
+ if(c.rn){const each=c.k==="Hg22"?1:c.q;return[{t:`<b>${c.n}</b>: the Roman numeral IS the charge → ${c.k==="Hg22"?"each Hg is +1, and dimercury(I) always travels as the pair <b>Hg<sub>2</sub><sup>2+</sup></b> (never reduce it)":"<b>"+ionHtml(c)+"</b>"}`,hl:[[c.el,"key",(each===1?"":each)+"+"]]}];}
+ if(c.poly)return[{t:{NH4:"<b>ammonium = NH<sub>4</sub><sup>+</sup></b> (NH<sub>3</sub> + H<sup>+</sup>): the one common positive polyatomic ion",CH3NH3:"<b>methylammonium = CH<sub>3</sub>NH<sub>3</sub><sup>+</sup></b>: ammonium with one H swapped for CH<sub>3</sub>",H3O:"<b>hydronium = H<sub>3</sub>O<sup>+</sup></b>: water + H<sup>+</sup>"}[c.k],hl:[[c.el,"key","1+"]]}];
+ return[monoStep(c)];}
+function anionSteps(a){return a.poly?polySteps(a):[monoStep(a)]}
+function mapStep(c){const v=c.rn;
+ return{map:true,t:v?`<b>${c.el} is ORANGE</b> on the numeral map → it has more than one possible charge → the name <b>needs a Roman numeral</b>. Find it from the anion.`
+  :(c.poly?`Cation is ${c.n}: a polyatomic cation, fixed charge → <b>no Roman numeral</b>`:`<b>${c.el} is GREEN</b> on the numeral map → only one possible charge (${ionHtml(c)}) → <b>NO Roman numeral</b>`),hl:[[c.el,"key",v?"?":chgTxt(c.q)]]};}
+function balanceStep(x){const{c,a,nc,na}=x,L=nc*c.q;
+ return{t:`<b>Net charge zero:</b> ${ionHtml(c)} and ${ionHtml(a)} → lowest common multiple of ${c.q} and ${-a.q} = ${L} → <span class="n">${nc}</span> × (${c.q}+) + <span class="n">${na}</span> × (${-a.q}−) = 0`,
+  big:`${nc>1?'<span class="n">'+nc+'</span> ':''}${ionHtml(c)} + ${na>1?'<span class="n">'+na+'</span> ':''}${ionHtml(a)} → ${fHtml(x.f)}`};}
+function parenStep(x){const{c,a,nc,na}=x;const polys=[[c,nc],[a,na]].filter(([i])=>i.poly);
+ if(!polys.length)return null;
+ const t=polys.map(([i,n])=>n>1?`${i.n} is polyatomic and used ${n}× → <b>parentheses</b>: (${fHtml(i.f)})<sub>${n}</sub>`:`${i.n} used once → <b>no parentheses</b> (${fHtml(i.f)}, not (${fHtml(i.f)}))`).join("<br>");
+ return{t};}
+function numeralStep(x){const{c,a,nc,na}=x,tot=na*-a.q;
+ if(c.k==="Hg22")return{t:`Anions: ${na} × ${ionHtml(a)} = ${tot}− total → the ${nc>1?nc+" Hg<sub>2</sub> units carry":"Hg<sub>2</sub> unit carries"} ${tot}+ → each Hg = +1 → <b>dimercury(I)</b> (Pink handout name; Hg<sub>2</sub><sup>2+</sup> is polyatomic)`,hl:[["Hg","key","1+"]]};
+ const each=tot/nc;
+ return{t:`Anions: ${na} × ${ionHtml(a)} = <span class="n">${tot}−</span> total → ${nc} ${c.el} must carry ${tot}+ → ${nc>1?tot+" ÷ "+nc+" = ":""}<span class="n">${each}+ each</span> → <b>${ELNAME[c.el]}(${ROM[each]})</b>`,hl:[[c.el,"key",each+"+"]]};}
+
+// ======================= skills =======================
+function itemName(x,trap){return{type:"name",id:x.id,prompt:fHtml(x.f),task:"Write the systematic name",ans:x.name,acc:nameAlts(x.name),x,
+ steps:()=>{const S=[mapStep(x.c)];if(["Ag","Zn","Cd"].includes(x.c.k))S.push(monoStep(x.c));S.push(...anionSteps(x.a));if(x.c.rn)S.push(numeralStep(x));S.push({t:`<b>${x.name}</b>`,last:1});return S}}}
+function itemFormula(x){return{type:"formula",id:x.id,prompt:x.name,task:"Write the chemical formula",ans:x.f,acc:formulaAlts(x.f),x,
+ steps:()=>{const S=[...cationSteps(x.c),...anionSteps(x.a),balanceStep(x)];const p=parenStep(x);if(p)S.push(p);S.push({t:`<b>${fHtml(x.f)}</b>`,last:1});return S}}}
+const SK=[
+{id:"poly",name:"Polyatomic ions",w:1.3,rule:"",gen(){const pool=ALLION.filter(i=>i.poly);const i=rnd(pool);
+  if(Math.random()<.6)return{type:"ion",id:"ion-"+i.k,prompt:i.n+(i.cat?" cation":" anion"),task:"Formula + charge",ans:i.f+" "+chgTxt(i.q).replace("−","-"),acc:ionAlts(i),ion:i,steps:()=>[...(i.cat?cationSteps(i):polySteps(i)),{t:`<b>${ionHtml(i)}</b>`,last:1}]};
+  return{type:"name",id:"ionr-"+i.k,prompt:ionHtml(i),task:"Name this ion",ans:i.n,acc:nameAlts(i.n),ion:i,steps:()=>[...(i.cat?cationSteps(i):polySteps(i)),{t:`<b>${i.n}</b>`,last:1}]};}},
+{id:"mono",name:"Monatomic + metal ions",w:.8,gen(){const r=Math.random();
+  if(r<.35){const i=rnd(CAT.filter(c=>!c.poly&&c.rn));return Math.random()<.5
+   ?{type:"ion",id:"m-"+i.k,prompt:i.n+" cation",task:"Formula + charge",ans:i.f+" "+chgTxt(i.q).replace("−","-"),acc:ionAlts(i),ion:i,steps:()=>[...cationSteps(i),{t:`<b>${ionHtml(i)}</b>`,last:1}]}
+   :{type:"name",id:"mr-"+i.k,prompt:ionHtml(i),task:"Name this cation",ans:i.n,acc:nameAlts(i.n),ion:i,steps:()=>[mapStep(i),...cationSteps(i),{t:`<b>${i.n}</b>`,last:1}]};}
+  if(r<.6){const s=rnd(Object.keys(PREDICT));const i=ALLION.find(x=>x.f===s&&!x.poly&&x.q===PREDICT[s]);
+   return{type:"ion",id:"pr-"+s,prompt:`a ${ELNAME[s]} atom (${s})`,task:"Most probable ion: formula + charge",ans:s+" "+chgTxt(i.q).replace("−","-"),acc:ionAlts(i),ion:i,steps:()=>[monoStep(i),{t:`<b>${ionHtml(i)}</b>`,last:1}]};}
+  const i=rnd(ALLION.filter(x=>!x.poly&&!x.rn&&x.cmpd!==false||x.k==="B"));
+  if(Math.random()<.5&&!i.cat)return{type:"ion",id:"mi-"+i.k,prompt:i.n+" anion",task:"Formula + charge",ans:i.f+" "+chgTxt(i.q).replace("−","-"),acc:ionAlts(i),ion:i,steps:()=>[monoStep(i),{t:`<b>${ionHtml(i)}</b>`,last:1}]};
+  return{type:"name",id:"mn-"+i.k,prompt:ionHtml(i),task:"Name this ion",ans:i.n,acc:nameAlts(i.n),ion:i,steps:()=>[...(i.cat?[mapStep(i)]:[]),monoStep(i),{t:`<b>${i.n}</b>`,last:1}]};}},
+{id:"f2nrn",name:"Name it: numeral metals",w:1.7,gen(){return itemName(rnd(RN_C))}},
+{id:"f2nfix",name:"Name it: no-numeral traps",w:1.0,gen(){return itemName(Math.random()<.45?rnd(TRAP_C):rnd(FIX_C),true)}},
+{id:"n2fbin",name:"Formula: binary",w:1.1,gen(){const pool=Math.random()<.6?BIN_C.filter(x=>x.c.rn):BIN_C;return itemFormula(rnd(pool))}},
+{id:"n2fpoly",name:"Formula: polyatomic + ( )",w:1.4,gen(){const pool=Math.random()<.55?POLY_C.filter(x=>x.paren):POLY_C;return itemFormula(rnd(pool))}},
+{id:"sec",name:"SEC + peel the onion",w:.8,gen(){
+  if(Math.random()<.3){const[s]=rnd(EMT);const o=secTokens(s,atomCfg(s));return{type:"sec",id:"sa-"+s,prompt:`${ELNAME[s]} atom (${s}, Z = ${Z[s]})`,task:"Shorthand e⁻ configuration (SEC)",ans:secHtml(o),okKeys:[secKey(o)],sym:s,q:0,steps:()=>secSteps(s,0)}}
+  const[s,q]=rnd(EMT);const r=ionCfg(s,q),o=secTokens(s,r.cfg),ne=Z[s]-q;const keys=[secKey(o)];if(NOBLE[ne])keys.push(NOBLE[ne]+"|");
+  return{type:"sec",id:"si-"+s+q,prompt:`${s}<sup>${chgTxt(q)}</sup>`,task:"SEC of the ion",ans:secHtml(o)+(NOBLE[ne]&&o.toks.length?"  (= ["+NOBLE[ne]+"])":""),okKeys:keys,sym:s,q,steps:()=>secSteps(s,q)}}},
+];
+// SEC not on this quiz -> skill removed from the drill (code kept for the Unit 4 test).
+SK.splice(SK.findIndex(x=>x.id==="sec"),1);
+function secSteps(s,q){const S=[],core=coreOf(s),atom=secTokens(s,atomCfg(s));const per=pos(Z[s])[0];
+ if(core)S.push({t:`Road map: start from the noble gas before ${s} → <b>[${NOBLE[core]}]</b> core`,hl:[[NOBLE[core],"core","core"]]});
+ const walk=[];for(let z=core+1;z<=Z[s];z++)if(pos(z))walk.push(SYM[z-1]);
+ S.push({t:`Walk across period ${per} to ${s}: s-block (blue) → ${per>=6?"4f (hidden lanthanides) → ":""}d-block (purple, n − 1) → p-block (green). Atom: <b>${secHtml(atom)}</b>${DEFY[s]?" (one of the defiers!)":""}`,walk,hl:[[s,"key",""]]});
+ if(q>0){const r=ionCfg(s,q);const order=r.steps.map(([lab,n])=>`${n} e⁻ from <b>${lab}</b>`).join(", then ");
+  S.push({t:`<b>Peel the onion</b> (OX): remove from the HIGHEST n first (farthest out, weakest grip); within one n, p before s → ${order}`});
+  const o=secTokens(s,r.cfg),ne=Z[s]-q;S.push({t:`<b>${s}<sup>${chgTxt(q)}</sup> = ${secHtml(o)}</b>${NOBLE[ne]?" = ["+NOBLE[ne]+"] (NGC)":o.toks.length&&/d10$/.test(o.toks[o.toks.length-1])?" (pseudo-NGC: filled d<sup>10</sup>)":""}`,last:1});}
+ else if(q<0){const r=ionCfg(s,q);const o=secTokens(s,r.cfg),ne=Z[s]-q;
+  S.push({t:`<b>RED</b>: gains ${-q} e⁻ into the open <b>${r.steps[0][0]}</b> sublevel → ${secHtml(o)} = <b>[${NOBLE[ne]}]</b> (NGC)`,last:1});}
+ else S[S.length-1].last=1;
+ return S;}
+
+// ======================= checking =======================
+function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
+function check(it,raw){
+ if(it.type==="name"){const g=normName(raw);if(it.acc.includes(g))return{ok:true};
+  const a=normName(it.ans),strip=s=>s.replace(/\([ivx]+\)/g,"").replace(/\s+/g," ").trim();
+  if(/\(/.test(a)&&!/\(/.test(g)&&strip(a)===strip(g))return{ok:false,why:"Roman numeral missing!"};
+  if(!/\(/.test(a)&&/\(/.test(g)&&strip(a)===strip(g))return{ok:false,why:"No numeral here: fixed charge!"};
+  if(/\(/.test(a)&&/\(/.test(g)&&strip(a)===strip(g))return{ok:false,why:"Wrong numeral: recount the anion charge"};
+  if(lev(g,a)<=2)return{ok:false,why:"Spelling counts on the quiz"};return{ok:false,why:""};}
+ if(it.type==="formula"||it.type==="ion"){const g=normF(raw);if(it.acc.some(s=>s.toLowerCase()===g.toLowerCase()))return{ok:true};
+  const low=it.acc.map(s=>s.toLowerCase()),np=s=>s.replace(/[()]/g,"");
+  if(low.includes(g.toLowerCase()))return{ok:false,why:"Capitalization! (Co ≠ CO)"};
+  if(it.type==="ion"&&formulaAlts(it.ion.f).includes(g))return{ok:false,why:"Include the charge!"};
+  if(it.acc.some(s=>np(s)===np(g)))return{ok:false,why:"Parentheses!"};return{ok:false,why:""};}
+ if(it.type==="sec"){const p=parseSec(raw);if(!p)return{ok:false,why:"Couldn't read that: type like [Ar] 4s2 3d6"};
+  if(it.okKeys.includes(secKey(p)))return{ok:true};return{ok:false,why:""};}
+}
+// ---------- adaptive state ----------
+if(typeof document==="undefined"){module.exports={SK,ALLC,ALLION,check,secTokens,ionCfg,atomCfg,parseSec,secKey,EMT,cmpd,AN};}
+else{
+const KEY="chem_u4_quiz_v1";
+let S=JSON.parse(localStorage.getItem(KEY)||"null")||{m:{},hist:{},day:null,total:0,right:0};
+const today=new Date().toISOString().slice(0,10);
+if(S.day&&S.day!==today){const days=Math.max(1,(new Date(today)-new Date(S.day))/864e5);for(const k in S.m)S.m[k]*=Math.pow(.75,days);for(const k in S.hist)S.hist[k]=[];S.total=0;S.right=0;}
+S.day=today;SK.forEach(s=>{if(S.m[s.id]==null)S.m[s.id]=0;if(!S.hist[s.id])S.hist[s.id]=[]});
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+let queue=[],last=null,cur=null,waiting=false,animating=false,t0=0,n=0,timers=[],diag=SK.map(s=>s.id).sort(()=>Math.random()-.5);
+const SPEED={name:[12,20],formula:[10,18],ion:[6,11],sec:[15,28]};
+function mastered(id){const h=S.hist[id];if(S.m[id]<.85||h.length<3)return false;const l=h.slice(-3);return l.every(x=>x.ok)&&new Set(l.map(x=>x.v)).size===3}
+function pickSkill(){
+ if(diag.length)return diag.shift();
+ const due=queue.findIndex(q=>q.at<=n);if(due>=0)return queue.splice(due,1)[0];
+ const open=SK.filter(s=>!mastered(s.id));if(!open.length)return null;
+ const pool=(Math.random()<.12?SK:open).filter(s=>s.id!==last||open.length===1);
+ const w=pool.map(s=>((1-S.m[s.id])+.08)*s.w),tot=w.reduce((a,b)=>a+b,0);let r=Math.random()*tot;
+ for(let k=0;k<pool.length;k++){r-=w[k];if(r<=0)return pool[k].id}return pool[0].id;}
+function freshFrom(id,avoid){const s=SK.find(x=>x.id===id);let it,g=0;do{it=s.gen();g++}while(g<25&&it.id===avoid);return it}
+function next(){
+ timers.forEach(clearTimeout);timers=[];n++;const p=pickSkill();if(p===null){done();return}
+ if(typeof p==="object"){cur=Object.assign({sk:p.sk,retry:!p.fresh},p.item)}
+ else{const s=SK.find(x=>x.id===p);let it,g=0;do{it=s.gen();g++}while(g<25&&S.hist[p].slice(-3).some(h=>h.v===it.id));cur=Object.assign({sk:p},it)}
+ last=cur.sk;render();}
+function render(){
+ document.getElementById('mode').textContent=diag.length||n<=SK.length?"diagnostic":(cur.retry?"again":"");
+ document.getElementById('task').textContent=cur.task;
+ document.getElementById('prompt').innerHTML=cur.prompt;
+ ans.value="";ans.className="";fb.textContent="";preview.innerHTML="";
+ timers.forEach(clearTimeout);timers=[];clearPT();document.getElementById('steps').innerHTML='';waiting=false;animating=false;t0=performance.now();ans.focus();drawSkills();}
+function grade(){
+ const raw=ans.value.trim(),res=check(cur,raw),secs=(performance.now()-t0)/1000;S.total++;
+ const sp=SPEED[cur.type];
+ if(res.ok){S.right++;
+  if(!cur.retry){const gain=secs<sp[0]?.38:secs<sp[1]?.25:.15;S.m[cur.sk]+=(1-S.m[cur.sk])*gain;S.hist[cur.sk].push({ok:true,v:cur.id})}
+  save();logResult(raw,true,secs,"");stats();next();return;}
+ S.m[cur.sk]*=.5;S.hist[cur.sk].push({ok:false,v:cur.id});
+ ans.className="bad";fb.style.color="#e5484d";
+ fb.innerHTML=(res.why?"<b>"+res.why+"</b> → ":"✗ → ")+(cur.type==="formula"?fHtml(cur.ans):cur.type==="ion"?ionHtml(cur.ion):cur.ans);
+ const keep=Object.assign({},cur);delete keep.sk;delete keep.retry;
+ queue.push({at:n+3,sk:cur.sk,item:keep});
+ queue.push({at:n+7,fresh:true,sk:cur.sk,item:freshFrom(cur.sk,cur.id)});
+ save();waiting=true;logResult(raw,false,secs,res.why);stats();animate(cur.steps());}
+// ---------- periodic table + animation ----------
+const pt=document.getElementById('pt');
+(function build(){for(let g=1;g<=18;g++){const d=document.createElement('div');d.className="gh";d.id="gh"+g;d.textContent=g;d.style.gridColumn=g;d.style.gridRow=1;pt.appendChild(d)}
+ SYM.forEach((s,i)=>{const p=pos(i+1);if(!p)return;const d=document.createElement('div');d.className="cell";d.id="pt-"+s;d.dataset.g=p[1];if(!HANDOUT_EL.has(s))d.dataset.off=1;d.innerHTML='<span class="z">'+(i+1)+'</span>'+s;d.style.gridColumn=p[1];d.style.gridRow=p[0]+1;pt.appendChild(d)})})();
+function clearPT(){pt.querySelectorAll('.cell').forEach(c=>{c.className="cell"+(c.dataset.off?" off":"");c.querySelectorAll('.badge').forEach(b=>b.remove())});pt.querySelectorAll('.gh').forEach(g=>{g.className="gh";g.textContent=g.id.slice(2)});legend.innerHTML=""}
+function mark(sym,cls,badge){const c=document.getElementById("pt-"+sym);if(!c)return;if(cls)c.classList.add(cls);if(badge){let b=c.querySelector('.badge');if(!b){b=document.createElement('span');b.className="badge";c.appendChild(b)}b.textContent=badge}}
+function applyStep(st){
+ if(st.map){VARIABLE.forEach(s=>mark(s,"var"));FIXED.forEach(s=>mark(s,"fix"));legend.innerHTML='<span style="background:#c46a2a"></span>needs a Roman numeral <span style="background:#3ecf6e"></span>one charge only, no numeral'}
+ (st.cols||[]).forEach(([g,lab])=>{pt.querySelectorAll('.cell[data-g="'+g+'"]').forEach(c=>c.classList.add("col"));const h=document.getElementById("gh"+g);h.classList.add("on");if(lab)h.textContent=g+" "+lab});
+ (st.hl||[]).forEach(([s,cls,b])=>mark(s,cls,b));
+ if(st.walk){st.walk.forEach((s,k)=>timers.push(setTimeout(()=>{const g=grp(s),cl=g<=2?"walk-s":g<=12?"walk-d":"walk-p";mark(s,cl)},k*55)))}}
+function animate(steps){
+ clearPT();const box=document.getElementById('steps');box.innerHTML="";document.getElementById('explain').className="on";animating=true;
+ let t=150;steps.forEach((st,k)=>{const d=document.createElement('div');d.className="step"+(st.last?" last":"");d.innerHTML=st.t+(st.big?'<div class="big">'+st.big+'</div>':"");box.appendChild(d);
+  timers.push(setTimeout(()=>{d.classList.add("show");applyStep(st);if(k===steps.length-1)animating=false},t));
+  t+=st.walk?Math.max(1300,st.walk.length*55+700):1300;});}
+function finishAnim(){timers.forEach(clearTimeout);timers=[];clearPT();const steps=cur.steps();document.querySelectorAll('#steps .step').forEach(d=>d.classList.add("show"));steps.forEach(st=>{const w=st.walk;st.walk=null;applyStep(st);if(w)w.forEach(s=>{const g=grp(s);mark(s,g<=2?"walk-s":g<=12?"walk-d":"walk-p")})});animating=false}
+// ---------- logging (school-data/study-plan/chem-unit4/results.jsonl) ----------
+const SESSION=Date.now().toString(36);
+function logResult(given,ok,secs,why){const m={};SK.forEach(s=>m[s.id]=Math.round(S.m[s.id]*100)/100);
+ try{fetch("/study-log/chem-unit4",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({drill:"quiz-drill",session:SESSION,ts:new Date().toISOString(),
+  skill:cur.sk,item:cur.id,type:cur.type,prompt:cur.prompt.replace(/<[^>]+>/g,""),answer:cur.ans.replace(/<[^>]+>/g,""),given,ok,why,secs:Math.round(secs*10)/10,retry:!!cur.retry,
+  mastered:SK.filter(s=>mastered(s.id)).map(s=>s.id),mastery:m})}).catch(()=>{})}catch(e){}}
+function drawSkills(){document.getElementById('skills').innerHTML=SK.map(s=>{const m=mastered(s.id);return `<div class="sk${m?" m":""}">${m?"✓ ":""}${s.name}<div class="bar"><div class="fill" style="width:${Math.round(S.m[s.id]*100)}%"></div></div></div>`}).join("")}
+function stats(){const mm=SK.filter(s=>mastered(s.id)).length;document.getElementById('stats').textContent=`Mastered ${mm}/${SK.length} skills · today ${S.right}/${S.total} correct`}
+function done(){document.getElementById('mode').textContent="";document.getElementById('task').textContent="";document.getElementById('prompt').textContent="Everything mastered! 🎉";
+ fb.style.color="#3ecf6e";fb.textContent="Come back later tonight or tomorrow morning: skills fade a bit and you re-master them. That's what makes it stick for Tuesday.";ans.style.display="none";drawSkills()}
+const ans=document.getElementById('ans'),fb=document.getElementById('fb'),preview={set innerHTML(v){}},legend=document.getElementById('legend');
+const esc=t=>t.replace(/[<>&]/g,"");
+// Capitalize element symbols as you type: a letter starts a new symbol after a digit, ( ) [ space or the start;
+// a 2nd letter stays lowercase only if that makes a real element (Co, Cl, Hg), otherwise it starts a new symbol (CO, NO, SCN).
+const ELSET=new Set(SYM);
+function autoCap(t){let out="";for(const c of t){
+  if(!/[a-z]/i.test(c)){out+=c;continue}
+  const prev=out.slice(-1);
+  if(!/[A-Z]/.test(prev)){out+=c.toUpperCase();continue}          // starts a new symbol
+  const two=prev+c.toLowerCase();                                   // prev is a symbol's first letter
+  out+=(ELSET.has(two)&&!(cur&&ansWantsUpper(out.length,c)))?c.toLowerCase():c.toUpperCase()}
+ return out}
+// tie-break with the correct answer (CO in carbonate vs Co cobalt): follow the answer's case at that letter position
+function ansWantsUpper(idx,c){const a=(cur.type==="formula"?cur.ans:cur.type==="ion"?cur.ion.f:"");return a.length>idx&&a[idx].toLowerCase()===c.toLowerCase()&&a[idx]===a[idx].toUpperCase()}
+// "NH4+" = NH4 with 1+ ; "Sn4+" = Sn with 4+ : decide from the correct ion's formula
+function splitIon(v){const t=v.replace(/\s+/g,"");const fs=cur&&cur.ion?formulaAlts(cur.ion.f):[];
+ for(const f of fs){if(t.toLowerCase().startsWith(f.toLowerCase())&&/^\^?(\d?[+-]?|[+-]\d?)$/.test(t.slice(f.length)))return[t.slice(0,f.length),t.slice(f.length).replace("^","")]}
+ const m=t.match(/^(.*?)(\^?(\d?[+-]|[+-]\d))$/);return m?[m[1],m[2].replace("^","")]:[t,""]}
+// the answer box itself shows subscripts/superscripts (₄ ²⁻) as you type; grading maps them back to plain text
+const SUBD={"0":"₀","1":"₁","2":"₂","3":"₃","4":"₄","5":"₅","6":"₆","7":"₇","8":"₈","9":"₉"};
+const SUPD={"0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹","+":"⁺","-":"⁻"};
+ans.addEventListener('input',()=>{
+ if(!cur||!(cur.type==="formula"||cur.type==="ion"))return;
+ const pos=ans.selectionStart,plain=autoCap(uni(ans.value));let out;
+ if(cur.type==="formula")out=plain.replace(/\d/g,d=>SUBD[d]);
+ else{const sp=splitIon(plain);out=sp[0].replace(/\d/g,d=>SUBD[d])+sp[1].replace(/[\d+\-]/g,ch=>SUPD[ch])}
+ if(out!==ans.value){const shift=out.length-ans.value.length;ans.value=out;const p2=Math.max(0,Math.min(out.length,pos+shift));ans.setSelectionRange(p2,p2)}});
+ans.addEventListener('keydown',e=>{if(e.key!=="Enter")return;e.preventDefault();if(waiting){if(animating){finishAnim();return}next();return}if(!ans.value.trim())return;grade()});
+document.getElementById('reset').onclick=()=>{if(confirm("Reset all progress?")){localStorage.removeItem(KEY);location.reload()}};
+const sheet=document.getElementById('sheet');
+sheet.innerHTML=`<h3>Nick the Camel ate a Clam for Supper in Phoenix</h3>consonants = number of O, vowels = size of the − charge (all are -ate)
+<table><tr><th>Word</th><th>Ion</th></tr><tr><td>Nick</td><td>NO<sub>3</sub><sup>−</sup> nitrate</td></tr><tr><td>Camel</td><td>CO<sub>3</sub><sup>2−</sup> carbonate</td></tr><tr><td>Clam</td><td>ClO<sub>3</sub><sup>−</sup> chlorate</td></tr><tr><td>Supper</td><td>SO<sub>4</sub><sup>2−</sup> sulfate</td></tr><tr><td>Phoenix</td><td>PO<sub>4</sub><sup>3−</sup> phosphate</td></tr></table>
+<h3>Change the -ate</h3>-ite = one fewer O · per-…-ate = one more O · hypo-…-ite = two fewer O · hydrogen = +H<sup>+</sup>, charge up 1 (bi-) · dihydrogen = +2H<sup>+</sup> · thio- = swap an O for S (thiosulfate S<sub>2</sub>O<sub>3</sub><sup>2−</sup>, thiocyanate SCN<sup>−</sup>). Charge never changes with O count.
+<h3>Same column, same pattern</h3>Br, I copy Cl (bromate BrO<sub>3</sub><sup>−</sup>, iodate IO<sub>3</sub><sup>−</sup>) · As copies P (arsenate AsO<sub>4</sub><sup>3−</sup>) · Se, Te copy S (selenate, tellurate XO<sub>4</sub><sup>2−</sup>) · Si copies C (silicate SiO<sub>3</sub><sup>2−</sup>)
+<h3>Transition metal + 10 groups = twin</h3>Cr (6) ↔ S (16): chromate CrO<sub>4</sub><sup>2−</sup> like sulfate; dichromate Cr<sub>2</sub>O<sub>7</sub><sup>2−</sup> · Mn (7) ↔ Cl (17): permanganate MnO<sub>4</sub><sup>−</sup> like perchlorate; plain manganate is MnO<sub>4</sub><sup>2−</sup>
+<h3>4-oxygen check (XO<sub>4</sub>)</h3>charge = (group's last digit) − 8 → SO<sub>4</sub> 6−8 = −2 · PO<sub>4</sub> 5−8 = −3 · ClO<sub>4</sub> 7−8 = −1 · CrO<sub>4</sub> −2 · MnO<sub>4</sub><sup>−</sup> −1 · SeO<sub>4</sub>, TeO<sub>4</sub> −2 · AsO<sub>4</sub> −3
+<h3>Roman numerals</h3>NEED one: Cu, Hg, Cr, Mn, Fe, Co, Ni, Sn, Pb, Pt (more than one charge). Find it: total anion charge ÷ number of metal atoms. dimercury(I) = Hg<sub>2</sub><sup>2+</sup>, never reduce.<br>NEVER: groups 1, 2, Al/Ga/In, and the fixed transition trio <b>Ag<sup>+</sup>, Zn<sup>2+</sup>, Cd<sup>2+</sup></b>, and NH<sub>4</sub><sup>+</sup>.
+<h3>Memorize</h3>ammonium NH<sub>4</sub><sup>+</sup> · hydronium H<sub>3</sub>O<sup>+</sup> · methylammonium CH<sub>3</sub>NH<sub>3</sub><sup>+</sup> · acetate CH<sub>3</sub>COO<sup>−</sup> · hydroxide OH<sup>−</sup> · cyanide CN<sup>−</sup> · cyanate OCN<sup>−</sup> · oxalate C<sub>2</sub>O<sub>4</sub><sup>2−</sup> · peroxide O<sub>2</sub><sup>2−</sup>
+<h3>Formulas</h3>net charge zero (LCM) · parentheses only around a polyatomic used 2+ times · capitals matter (Co cobalt ≠ CO)
+<p style="color:#888">Click anywhere to close.</p>`;
+document.getElementById('sheetbtn').onclick=()=>sheet.classList.add("on");sheet.onclick=()=>{sheet.classList.remove("on");ans.focus()};
+stats();next();
+}
+</script></body></html>
